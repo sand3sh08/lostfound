@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Police Stations — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="stations-page">
+
+  <div class="page-head">
+    <div>
+      <div class="section-label">Admin</div>
+      <h1>POLICE <span>STATIONS</span></h1>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:12px;color:var(--text3);">{{ stations|length }} Registered Stations</div>
+  </div>
+
+  <div class="stations-grid">
+    {% for s in stations %}
+    <div class="station-card">
+      <div class="station-icon">🏛️</div>
+      <div class="station-name">{{ s.station_name }}</div>
+      <div class="station-city">{{ s.city or 'Unknown City' }} {% if s.contact %}· {{ s.contact }}{% endif %}</div>
+      <div class="station-stats">
+        <div class="sstat">
+          <span class="sstat-num" style="color:var(--amber);">{{ s.total_cases or 0 }}</span>
+          <span class="sstat-label">Total</span>
+        </div>
+        <div class="sstat">
+          <span class="sstat-num" style="color:var(--blue);">{{ s.open_cases or 0 }}</span>
+          <span class="sstat-label">Open</span>
+        </div>
+        <div class="sstat">
+          <span class="sstat-num" style="color:var(--green);">{{ s.found_cases or 0 }}</span>
+          <span class="sstat-label">Found</span>
+        </div>
+      </div>
+      <div class="station-login">
+        <div class="login-label">Login Credentials</div>
+        <div class="login-cred">{{ s.email }}</div>
+        <div class="login-cred" style="color:var(--text3);">Password: Station@123</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div style="margin-top:32px;padding:20px 24px;background:rgba(245,166,35,0.06);border:1px solid rgba(245,166,35,0.2);border-radius:var(--radius-lg);font-size:14px;color:var(--text2);">
+    <strong style="color:var(--amber);">How routing works:</strong> When a citizen submits a report, the system matches the "nearest police station" text they entered against the station names in the database. The best keyword match gets the case. If no match is found, the report stays unrouted until admin manually reassigns it.
+  </div>
+
+</div>
+</div>
+{% endblock %}

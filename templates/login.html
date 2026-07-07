@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — Lost & Found Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+
+<div class="auth-card">
+    <div class="auth-header">
+        <div class="auth-logo">🔍</div>
+        <h1>SIGN IN</h1>
+        <p>Access your account to report and track items.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+            {% for cat, msg in messages %}
+            <div class="flash {{ cat }}">
+                <span class="flash-icon">{{ '✓' if cat=='success' else '!' }}</span>
+                {{ msg }}
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+        <div class="field">
+            <label>Email Address</label>
+            <input type="email" name="email" class="auth-input" placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="field">
+            <label>Password</label>
+            <div class="auth-input-wrap">
+                <input type="password" name="password" id="pwdField" class="auth-input" placeholder="Enter your password" required>
+                <button type="button" class="eye-btn" onclick="togglePwd()" id="eyeBtn">👁</button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; justify-content: center;">Sign In →</button>
+    </form>
+
+    <div class="auth-divider">
+        <span></span>
+        <p>New user?</p>
+        <span></span>
+    </div>
+
+    <div class="auth-footer">
+        <a href="{{ url_for('register') }}">Create a new account</a>
+    </div>
+</div>
+
+<script>
+function togglePwd() {
+    const pwd = document.getElementById('pwdField');
+    const btn = document.getElementById('eyeBtn');
+    if (pwd.type === 'password') {
+        pwd.type = 'text';
+        btn.textContent = '🙈';
+    } else {
+        pwd.type = 'password';
+        btn.textContent = '👁';
+    }
+}
+</script>
+
+</body>
+</html>

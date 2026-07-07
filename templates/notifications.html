@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Lost & Found Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="notifications-page">
+
+  <div class="page-head">
+    <div>
+      <h1>NOTIFICATIONS</h1>
+      <p style="color:var(--text2);font-size:14px;">Stay updated on your reports</p>
+    </div>
+  </div>
+
+  <div class="notifications-list">
+    {% for n in notifications %}
+    <div class="notification-card {{ 'unread' if not n.is_read else 'read' }}">
+      <div class="notif-header">
+        <div class="notif-message">{{ n.message }}</div>
+        <div class="notif-meta">{{ n.created_at.strftime('%b %d, %H:%M') }}</div>
+      </div>
+      <a href="{{ url_for('view_report', item_id=n.item_id) }}" class="notif-item-link">
+        📋 View Report: {{ n.item_name }}
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if not notifications %}
+  <div class="empty-state">
+    <span class="empty-icon">🔔</span>
+    <h3>NO NOTIFICATIONS</h3>
+    <p>You don't have any notifications yet. We'll notify you when there's an update on your reports.</p>
+  </div>
+  {% endif %}
+
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Lost & Found Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <a href="{{ url_for('home') }}" class="nav-brand">
+      <div class="nav-logo">🔍</div>
+      <div>
+        <div class="nav-title">L&F PORTAL</div>
+        <div class="nav-sub">LOST &amp; FOUND MGMT SYSTEM</div>
+      </div>
+    </a>
+
+    {% if session.user_id is defined %}
+    <div class="nav-links">
+
+      {% if session.get('role') == 'user' %}
+      <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint=='home' %}active{% endif %}">Home</a>
+      <a href="{{ url_for('profile') }}" class="nav-link {% if request.endpoint=='profile' %}active{% endif %}">Profile</a>
+      <a href="{{ url_for('report_item') }}" class="nav-link {% if request.endpoint=='report_item' %}active{% endif %}">Report Item</a>
+      <a href="{{ url_for('my_reports') }}" class="nav-link {% if request.endpoint=='my_reports' %}active{% endif %}">My Reports</a>
+      <a href="{{ url_for('notifications') }}" class="nav-link {% if request.endpoint=='notifications' %}active{% endif %}">
+        Notifications
+        <span id="notif-badge" class="notif-badge" style="display:none;"></span>
+      </a>
+      {% endif %}
+
+      {% if session.get('role') == 'admin' %}
+      <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint=='home' %}active{% endif %}">Dashboard</a>
+      <a href="{{ url_for('my_reports') }}" class="nav-link {% if request.endpoint=='my_reports' %}active{% endif %}">Reports</a>
+      <a href="{{ url_for('manage_users') }}" class="nav-link {% if request.endpoint=='manage_users' %}active{% endif %}">Users</a>
+      <a href="{{ url_for('manage_stations') }}" class="nav-link {% if request.endpoint=='manage_stations' %}active{% endif %}">Stations</a>
+      {% endif %}
+
+      {% if session.get('role') == 'police' %}
+      <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint=='home' %}active{% endif %}">Home</a>
+      <a href="{{ url_for('my_reports') }}" class="nav-link {% if request.endpoint=='my_reports' %}active{% endif %}">Active Cases</a>
+      <a href="{{ url_for('claim_history') }}" class="nav-link {% if request.endpoint=='claim_history' %}active{% endif %}">Claim History</a>
+      {% endif %}
+
+      <div class="nav-user-chip">
+        <div class="status-dot"></div>
+        <span>{{ session.username }}</span>
+        <span class="role-tag {{ session.get('role') }}">{{ session.get('role') }}</span>
+      </div>
+      <a href="{{ url_for('logout') }}" class="nav-link danger">Logout</a>
+    </div>
+    {% endif %}
+  </nav>
+
+  <div class="page">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=True) %}
+      {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+        <div class="flash {{ category }}" data-msg="{{ message }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-copy">&copy; {{ now.year }} <span class="amber">Lost &amp; Found Portal</span></div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+
+  <div id="globalLightbox" onclick="closeViewer()">
+    <span class="gl-close">&times;</span>
+    <img id="glImage" src="" alt="Full Screen View" onclick="event.stopPropagation()">
+  </div>
+
+  <script>
+    function openViewer(src) {
+      const lb = document.getElementById("globalLightbox");
+      document.getElementById("glImage").src = src;
+      lb.classList.add("active");
+    }
+    function closeViewer() {
+      document.getElementById("globalLightbox").classList.remove("active");
+    }
+  </script>
+
+  {% if session.get('role') == 'user' %}
+  <script>
+    function updateNotificationCount() {
+      fetch('/notifications/count')
+        .then(r => r.json())
+        .then(data => {
+          const badge = document.getElementById('notif-badge');
+          if (badge) {
+            if (data.count > 0) {
+              badge.textContent = data.count > 99 ? '99+' : data.count;
+              badge.style.display = 'inline-block';
+            } else {
+              badge.style.display = 'none';
+            }
+          }
+        })
+        .catch(() => {});
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      updateNotificationCount();
+      setInterval(updateNotificationCount, 30000);
+    });
+  </script>
+  {% endif %}
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

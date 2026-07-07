@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Lost & Found Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+{% set cat_emoji = {'Jewellery':'💍','Mobile Phone':'📱','Laptop':'💻','Wallet':'👜','Documents':'📄','Vehicle':'🚗','Electronics':'🔌','Cash':'💵'} %}
+
+{# ═══════════════════════ USER ═══════════════════════ #}
+{% if session.role == 'user' %}
+
+<div class="hero">
+  <div class="hero-tag">Lost &amp; Found Portal</div>
+  <h1>WELCOME,<br><span class="accent">{{ session.username | upper }}</span></h1>
+  <p>Report lost items, track your cases, and get updates when your item is found.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('report_item') }}" class="btn btn-primary btn-lg">📋 Report an Item</a>
+    <a href="{{ url_for('my_reports') }}" class="btn btn-outline btn-lg">📁 My Reports</a>
+  </div>
+</div>
+
+<div class="stat-section">
+  <div class="section-label">Your Activity</div>
+  <div class="stat-grid">
+    <div class="stat-card stat-amber"><span class="stat-icon">📊</span><span class="stat-num" data-counter>{{ stats.total or 0 }}</span><span class="stat-label">Total Reports</span></div>
+    <div class="stat-card stat-blue"><span class="stat-icon">⏳</span><span class="stat-num" data-counter>{{ stats.pending or 0 }}</span><span class="stat-label">Under Review</span></div>
+    <div class="stat-card stat-teal"><span class="stat-icon">🚔</span><span class="stat-num" data-counter>{{ stats.approved or 0 }}</span><span class="stat-label">With Police</span></div>
+    <div class="stat-card stat-green"><span class="stat-icon">✅</span><span class="stat-num" data-counter>{{ stats.found or 0 }}</span><span class="stat-label">Item Found!</span></div>
+  </div>
+</div>
+
+{% if recent %}
+<div class="section-label">Recent Reports</div>
+<div class="recent-grid">
+  {% for r in recent %}
+  <div class="rpt-card">
+    <div class="rpt-stripe {{ r.report_type | lower }}"></div>
+    <div class="rpt-thumb">
+      {% if r.file_path %}<img src="{{ url_for('static', filename=r.file_path) }}" alt="" onclick="openViewer(this.src)" style="cursor:zoom-in;">
+      {% else %}{{ cat_emoji.get(r.item_category, '📦') }}{% endif %}
+    </div>
+    <div class="rpt-body">
+      <div class="rpt-top">
+        <span class="rpt-name">{{ r.item_name }}</span>
+        <span class="badge badge-{{ r.report_type | lower }}">{{ r.report_type }}</span>
+      </div>
+      <div class="rpt-meta">
+        <div>📍 <span>{{ r.item_location }}</span></div>
+        <div>🚔 <span>{{ r.police_station }}</span></div>
+      </div>
+      <div class="status-strip" style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge badge-{{ r.status | lower | replace('_','-') }}">{{ r.status.replace('_',' ') }}</span>
+        <a href="{{ url_for('view_report', item_id=r.id) }}" style="font-size:12px;color:var(--amber);text-decoration:none;font-weight:600;">Details →</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="section-label">What Happens to Your Report</div>
+<div class="steps-row">
+  <div class="step-card"><div class="step-num">01</div><h3>You Submit</h3><p>Fill the report form with item details, photo, and nearest police station.</p></div>
+  <div class="step-card"><div class="step-num">02</div><h3>Admin Review</h3><p>Your report is reviewed by our admin team for completeness and validity.</p></div>
+  <div class="step-card"><div class="step-num">03</div><h3>Police Investigation</h3><p>If approved, your report goes to the police station for investigation.</p></div>
+</div>
+
+<div class="section-label">Quick Links</div>
+<div class="feature-grid">
+  <div class="feature-card"><div class="fc-icon">📋</div><h3>Report an Item</h3><p>Lost or found something? Submit a report and we'll route it to the right station.</p><a href="{{ url_for('report_item') }}" class="feature-link">Start Report →</a></div>
+  <div class="feature-card fc-blue"><div class="fc-icon">📁</div><h3>Track Your Cases</h3><p>Monitor status in real time — from submission to police investigation to resolved.</p><a href="{{ url_for('my_reports') }}" class="feature-link">View Reports →</a></div>
+  <div class="feature-card fc-teal"><div class="fc-icon">👤</div><h3>Update Profile</h3><p>Keep your contact info current so police can reach you.</p><a href="{{ url_for('profile') }}" class="feature-link">Edit Profile →</a></div>
+</div>
+
+
+{# ═══════════════════════ ADMIN ═══════════════════════ #}
+{% elif session.role == 'admin' %}
+
+<div class="hero">
+  <div class="hero-tag">Administrator Control Panel</div>
+  <h1>SYSTEM<br><span class="accent">DASHBOARD</span></h1>
+  <p>Full platform visibility — reports, users, validation stats, and police routing.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('my_reports') }}" class="btn btn-primary btn-lg">📋 All Reports</a>
+    <a href="{{ url_for('manage_users') }}" class="btn btn-outline btn-lg">👥 Users</a>
+  </div>
+</div>
+
+<div class="stat-section">
+  <div class="section-label">Platform Overview</div>
+  <div class="stat-grid">
+    <div class="stat-card stat-amber"><span class="stat-icon">📊</span><span class="stat-num" data-counter>{{ stats.total }}</span><span class="stat-label">Total Reports</span></div>
+    <div class="stat-card stat-teal"><span class="stat-icon">👥</span><span class="stat-num" data-counter>{{ stats.users }}</span><span class="stat-label">Citizens</span></div>
+    <div class="stat-card stat-blue"><span class="stat-icon">🏛️</span><span class="stat-num" data-counter>{{ stats.stations }}</span><span class="stat-label">Police Stations</span></div>
+    <div class="stat-card stat-orange"><span class="stat-icon">⏳</span><span class="stat-num" data-counter>{{ stats.pending }}</span><span class="stat-label">Pending Review</span></div>
+    <div class="stat-card stat-red"><span class="stat-icon">❌</span><span class="stat-num" data-counter>{{ stats.rejected }}</span><span class="stat-label">Rejected</span></div>
+    <div class="stat-card stat-green"><span class="stat-icon">✅</span><span class="stat-num" data-counter>{{ stats.found }}</span><span class="stat-label">Items Found</span></div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-bottom:48px;">
+  <div>
+    <div class="section-label" style="display:flex;justify-content:space-between;">Latest Reports<a href="{{ url_for('my_reports') }}" style="font-size:13px;color:var(--amber);text-decoration:none;font-weight:600;">View All →</a></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+      {% for r in recent %}
+      <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;align-items:center;gap:12px;">
+        <div style="font-size:24px;">{{ cat_emoji.get(r.item_category,'📦') }}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.item_name }}</div>
+          <div style="font-size:12px;color:var(--text3);font-family:var(--font-mono);">{{ r.police_station }} · {{ r.reporter_name or '—' }}</div>
+        </div>
+        <span class="badge badge-{{ r.status | lower | replace('_','-') }}">{{ r.status.replace('_',' ') }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="feature-grid">
+  <div class="feature-card"><div class="fc-icon">📋</div><h3>Review Reports</h3><p>Review pending reports submitted by users. Approve to send to police or reject if invalid.</p><a href="{{ url_for('my_reports') }}" class="feature-link">Review Reports →</a></div>
+  <div class="feature-card fc-teal"><div class="fc-icon">🏛️</div><h3>Police Stations</h3><p>See all registered stations, their case counts, and login credentials.</p><a href="{{ url_for('manage_stations') }}" class="feature-link">Manage Stations →</a></div>
+  <div class="feature-card fc-green"><div class="fc-icon">👥</div><h3>User Management</h3><p>Browse all citizens, view their activity, and remove accounts if needed.</p><a href="{{ url_for('manage_users') }}" class="feature-link">Manage Users →</a></div>
+</div>
+
+
+{# ═══════════════════════ POLICE ═══════════════════════ #}
+{% elif session.role == 'police' %}
+
+<div class="hero">
+  <div class="hero-tag">🚔 Police Station Dashboard</div>
+  <h1>{{ station.station_name | upper if station else 'STATION' }}<br><span class="accent">CASE BOARD</span></h1>
+  <p>Cases approved by admin and routed to your station. Update status as your investigation progresses.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('my_reports') }}" class="btn btn-primary btn-lg">📂 View All Cases</a>
+    <a href="{{ url_for('my_reports') }}?status=Approved" class="btn btn-outline btn-lg">🔵 New Cases</a>
+  </div>
+</div>
+
+<div class="stat-section">
+  <div class="section-label">Station Case Summary</div>
+  <div class="stat-grid">
+    <div class="stat-card stat-blue"><span class="stat-icon">📥</span><span class="stat-num" data-counter>{{ stats.open }}</span><span class="stat-label">New Cases</span></div>
+    <div class="stat-card stat-amber"><span class="stat-icon">🔍</span><span class="stat-num" data-counter>{{ stats.investigating }}</span><span class="stat-label">Investigating</span></div>
+    <div class="stat-card stat-green"><span class="stat-icon">✅</span><span class="stat-num" data-counter>{{ stats.found }}</span><span class="stat-label">Item Found</span></div>
+    <div class="stat-card stat-red"><span class="stat-icon">❌</span><span class="stat-num" data-counter>{{ stats.not_found }}</span><span class="stat-label">Not Found</span></div>
+    <div class="stat-card"><span class="stat-icon">🔒</span><span class="stat-num" data-counter>{{ stats.closed }}</span><span class="stat-label">Closed</span></div>
+  </div>
+</div>
+
+{% if recent %}
+<div class="section-label">Recent Cases</div>
+<div class="recent-grid">
+  {% for r in recent %}
+  <div class="rpt-card">
+    <div class="rpt-stripe {{ r.report_type | lower }}"></div>
+    <div class="rpt-thumb">
+      {% if r.file_path %}<img src="{{ url_for('static', filename=r.file_path) }}" alt="" onclick="openViewer(this.src)" style="cursor:zoom-in;">
+      {% else %}{{ cat_emoji.get(r.item_category,'📦') }}{% endif %}
+    </div>
+    <div class="rpt-body">
+      <div class="rpt-top"><span class="rpt-name">{{ r.item_name }}</span><span class="badge badge-{{ r.status | lower | replace('_','-') }}">{{ r.status.replace('_',' ') }}</span></div>
+      <div class="rpt-meta">
+        <div>📍 <span>{{ r.item_location }}</span></div>
+        <div>📅 <span>{{ r.item_date }}</span></div>
+        <div>📞 <span>{{ r.reporter_contact }}</span></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="section-label">How Case Status Works</div>
+<div class="steps-row">
+  <div class="step-card"><div class="step-num">📥</div><h3>Approved → New Case</h3><p>When admin/AI approves a report, it appears here as a new case for your station.</p></div>
+  <div class="step-card"><div class="step-num">🔍</div><h3>Mark Investigating</h3><p>Start investigation and change status to keep citizens informed.</p></div>
+  <div class="step-card"><div class="step-num">✅</div><h3>Close the Case</h3><p>Mark as Item Found, Not Found, or Closed when done.</p></div>
+</div>
+
+{% endif %}
+</div>
+{% endblock %}

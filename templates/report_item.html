@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Report Item — Lost & Found Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="report-wrap">
+
+  <div class="report-header">
+    <div class="rh-tag">{% if edit_item %}✏ Edit Report{% else %}📋 New Report{% endif %}</div>
+    <h1>{% if edit_item %}EDIT <span>REPORT</span>{% else %}SUBMIT <span>CASE</span>{% endif %}</h1>
+    <p>{% if edit_item %}Update your report details.{% else %}Fill all fields accurately. Reports are routed to the nearest police station.{% endif %}</p>
+  </div>
+
+  <form method="POST" action="{% if edit_item %}{{ url_for('edit_report', item_id=edit_item.id) }}{% else %}{{ url_for('report_item') }}{% endif %}" enctype="multipart/form-data" id="reportForm">
+  <div class="form-card">
+
+    <div class="form-section">
+      <div class="section-title">Report Type</div>
+      <div class="type-toggle">
+        <div>
+          <input type="radio" name="report_type" id="type_lost" value="Lost" class="type-option" {% if edit_item and edit_item.report_type == 'Lost' %}checked{% endif %} required>
+          <label for="type_lost" class="type-label"><span class="type-emoji">❗</span><span class="type-text">I Lost Something</span></label>
+        </div>
+        <div>
+          <input type="radio" name="report_type" id="type_found" value="Found" class="type-option" {% if edit_item and edit_item.report_type == 'Found' %}checked{% endif %}>
+          <label for="type_found" class="type-label"><span class="type-emoji">✅</span><span class="type-text">I Found Something</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">Item Details</div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label">Item Name *</label>
+          <input type="text" name="item_name" class="form-input" placeholder="e.g. Navy Blue Leather Backpack" value="{% if edit_item %}{{ edit_item.item_name }}{% endif %}" required>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Category *</label>
+          <div class="select-wrap">
+            <select name="item_category" class="form-select" required>
+              <option value="" disabled {% if not edit_item %}selected{% endif %}>Select category</option>
+              <option {% if edit_item and edit_item.item_category == 'Jewellery' %}selected{% endif %}>Jewellery</option>
+              <option {% if edit_item and edit_item.item_category == 'Mobile Phone' %}selected{% endif %}>Mobile Phone</option>
+              <option {% if edit_item and edit_item.item_category == 'Laptop' %}selected{% endif %}>Laptop</option>
+              <option {% if edit_item and edit_item.item_category == 'Wallet' %}selected{% endif %}>Wallet</option>
+              <option {% if edit_item and edit_item.item_category == 'Documents' %}selected{% endif %}>Documents</option>
+              <option {% if edit_item and edit_item.item_category == 'Vehicle' %}selected{% endif %}>Vehicle</option>
+              <option {% if edit_item and edit_item.item_category == 'Electronics' %}selected{% endif %}>Electronics</option>
+              <option {% if edit_item and edit_item.item_category == 'Cash' %}selected{% endif %}>Cash</option>
+              <option {% if edit_item and edit_item.item_category == 'Other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Date of Incident *</label>
+          <input type="date" name="item_date" class="form-input" value="{% if edit_item %}{{ edit_item.item_date }}{% endif %}" required>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Location *</label>
+          <input type="text" name="item_location" class="form-input" placeholder="Specific location where it was lost/found" value="{% if edit_item %}{{ edit_item.item_location }}{% endif %}" required>
+        </div>
+        <div class="form-field full-col">
+          <label class="form-label">Nearest Police Station *</label>
+          <div class="select-wrap">
+            <select name="police_station" class="form-select" required>
+              <option value="" disabled {% if not edit_item %}selected{% endif %}>Select nearest station</option>
+              {% for s in stations %}
+              <option value="{{ s.station_name }}" {% if edit_item and edit_item.police_station == s.station_name %}selected{% endif %}>{{ s.station_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:6px;font-family:var(--font-mono);">Your report will be automatically routed to this station.</div>
+        </div>
+        <div class="form-field full-col">
+          <label class="form-label">Description * <span style="color:var(--text3);font-weight:400;">(be specific — important for verification)</span></label>
+          <textarea name="description" class="form-textarea" style="min-height:110px;"
+            placeholder="Color, brand, model, unique marks, what was inside, how it was lost..." required>{% if edit_item %}{{ edit_item.description }}{% endif %}</textarea>
+        </div>
+
+        <div class="form-field full-col">
+          <label class="form-label">Upload Photo (Mandatory) *</label>
+
+          {% if edit_item and edit_item.file_path %}
+          <div style="margin-bottom:20px;display:flex;align-items:flex-end;gap:16px;padding:12px;background:rgba(255,255,255,0.02);border-radius:var(--radius);border:1px solid var(--border);">
+            <div style="flex-shrink:0;">
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Current Photo</div>
+              <img src="{{ url_for('static', filename=edit_item.file_path) }}" style="width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border);">
+            </div>
+            <div style="font-size:13px;color:var(--text2);padding-bottom:8px;">
+              <div style="font-weight:600;color:var(--amber);margin-bottom:4px;">Keeping this photo</div>
+              You can upload a <strong>new</strong> one below to replace it.
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="file-drop" id="fileDrop">
+            <input type="file" name="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.jfif" {% if not (edit_item and edit_item.file_path) %}required{% endif %}>
+            <div class="file-drop-inner" id="fileDropInner">
+              <div class="file-drop-icon">📸</div>
+              <div class="file-drop-text">Click or drag &amp; drop an image</div>
+              <div class="file-drop-sub">JPG, PNG, WEBP up to 10 MB</div>
+            </div>
+          </div>
+          <div class="file-preview" id="filePreview">
+            <img id="previewImg" src="" alt="preview">
+            <span class="file-preview-name" id="previewName"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">Reporter Info</div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label">Name</label>
+          <div class="info-display">{{ user.username }}</div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Contact Number *</label>
+          <input type="text" name="contact" class="form-input" value="{% if edit_item %}{{ edit_item.reporter_contact }}{% else %}{{ user.contact or '' }}{% endif %}" placeholder="+91 XXXXX XXXXX" required>
+        </div>
+        <div class="form-field full-col">
+          <label class="form-label">Address</label>
+          <div class="info-display" style="font-size:13px;">{{ user.address or 'Not set — update in Profile' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <a href="{{ url_for('my_reports') }}" class="btn btn-ghost">← Cancel</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% if edit_item %}Update Report{% else %}Submit for Review{% endif %} →</button>
+    </div>
+
+  </div>
+  </form>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const fileInput   = document.getElementById('fileInput');
+const filePreview = document.getElementById('filePreview');
+const previewImg  = document.getElementById('previewImg');
+const previewName = document.getElementById('previewName');
+const dropInner   = document.getElementById('fileDropInner');
+
+fileInput.addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    previewName.textContent = file.name;
+    filePreview.style.display = 'flex';
+    dropInner.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+const drop = document.getElementById('fileDrop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.borderColor = 'rgba(245,166,35,0.7)'; });
+drop.addEventListener('dragleave', () => { drop.style.borderColor = ''; });
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change'));
+  }
+});
+</script>
+{% endblock %}

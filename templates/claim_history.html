@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Claim History — Lost & Found Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="history-page">
+
+    <div class="page-head">
+      <h1>CLAIM <span>HISTORY</span></h1>
+      <div style="font-size:14px;color:var(--text3);font-family:var(--font-mono);">Permanent Audits for Handover Records</div>
+    </div>
+
+    <form class="search-bar" method="GET" style="display:flex; gap:10px;">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search claimant, item, or contact..." class="form-input" style="margin:0; flex-grow:1;">
+      <select name="type" class="form-input" style="margin:0; width:auto; flex-shrink:0; background:var(--surface2);">
+        <option value="">All Types</option>
+        <option value="Lost" {% if rtype == 'Lost' %}selected{% endif %}>Lost</option>
+        <option value="Found" {% if rtype == 'Found' %}selected{% endif %}>Found</option>
+      </select>
+      <button type="submit" class="btn btn-primary" style="padding:0 20px; flex-shrink:0;">🔍 Filter</button>
+    </form>
+
+    <div class="history-card">
+      {% if records %}
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Item Details</th>
+            <th>Claimant Info</th>
+            <th>Photo</th>
+            <th>Date &amp; Time</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td>
+              <div class="item-info">
+                <div class="item-icon">📦</div>
+                <div>
+                  <div style="font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;">
+                    {{ r.item_name }}
+                    {% if r.report_type %}
+                    <span style="font-size:10px; padding:2px 6px; border-radius:4px; font-weight:600; 
+                                 {% if r.report_type == 'Lost' %}background:rgba(255,87,87,0.1);color:#ff5757;border:1px solid rgba(255,87,87,0.2);{% else %}background:rgba(52,201,138,0.1);color:#34c98a;border:1px solid rgba(52,201,138,0.2);{% endif %}">
+                      {{ r.report_type }}
+                    </span>
+                    {% endif %}
+                  </div>
+                  <div style="font-size:12px;color:var(--text3);">{{ r.item_category }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:500;color:var(--green);">{{ r.claimant_name }}</div>
+              <div style="font-size:12px;color:var(--text2);">{{ r.claimant_contact }}</div>
+            </td>
+            <td>
+              {% if r.claimant_photo %}
+              <img src="{{ url_for('static', filename=r.claimant_photo) }}" class="claimant-photo-sm" alt="Claimant" onclick="openViewer(this.src)">
+              {% else %}
+              <div style="font-size:10px;color:var(--text3);">No Photo</div>
+              {% endif %}
+            </td>
+            <td>
+              <div class="claim-date">
+                {{ r.claimed_at.strftime('%B %d, %Y') }}
+                <span>{{ r.claimed_at.strftime('%H:%M') }}</span>
+              </div>
+            </td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="showRecordDetail({{ r.id }})">👁 View Receipt</button>
+              {% if session.get('role') in ['admin', 'police'] %}
+              <button class="btn btn-danger btn-sm" onclick="deleteRecord({{ r.id }}, this)" style="margin-top:6px;">🗑 Delete</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:80px;text-align:center;color:var(--text3);">
+        <span style="font-size:48px;display:block;margin-bottom:20px;">📁</span>
+        <h3>No handover records found.</h3>
+        <p>All successful item collections will be archived here permanently.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- ARCHIVE DETAIL MODAL -->
+<div class="detail-modal" id="archiveModal">
+  <div class="modal-card" id="modalTarget"></div>
+</div>
+
+<script>
+function deleteRecord(recordId, btn) {
+  if (!confirm('Permanently delete this claimant record? This cannot be undone.')) return;
+  fetch(`/api/claim_record/delete/${recordId}`, { method: 'POST' })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        btn.closest('tr').remove();
+      } else {
+        alert(data.error || 'Delete failed.');
+      }
+    })
+    .catch(() => alert('Delete failed.'));
+}
+
+function showRecordDetail(recordId) {
+  fetch(`/api/claim_record/${recordId}`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.error) return alert(data.error);
+      const modal = document.getElementById('archiveModal');
+      const target = document.getElementById('modalTarget');
+
+      target.innerHTML = `
+        <div class="claim-card-modal">
+          <div class="claim-card-header">
+            <span class="icon">🤝</span>
+            <h2>ITEM POSSESSION TRANSFERRED</h2>
+            <div style="font-size:10px;color:var(--text3);margin-top:8px;font-family:var(--font-mono);">PERMANENT ARCHIVE RECORD #${data.id}</div>
+          </div>
+          <div class="claim-body-grid">
+            <div>
+              <span class="detail-label-sm" style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;display:block;">Claimant Photo</span>
+              <div class="claim-photo-frame">
+                ${data.claimant_photo
+                  ? `<img src="/static/${data.claimant_photo}" alt="Claimant" onclick="openViewer(this.src)" style="cursor:zoom-in;">`
+                  : `<div style="height:150px;display:flex;align-items:center;justify-content:center;color:var(--text3);">No photo archived</div>`
+                }
+              </div>
+            </div>
+            <div class="claim-details-list">
+              <div>
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px;">Original Item</span>
+                <div style="font-size:16px;font-weight:600;">${data.item_name} <span style="font-size:11px;opacity:0.5;">(#${data.item_id})</span></div>
+              </div>
+              <div>
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px;">Claimed By</span>
+                <div style="font-size:16px;font-weight:600;color:var(--green);">${data.claimant_name}</div>
+              </div>
+              <div>
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px;">Contact Number</span>
+                <div style="font-size:16px;font-weight:600;">${data.claimant_contact}</div>
+              </div>
+              <div>
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px;">Collection Date</span>
+                <div style="font-size:16px;font-weight:600;color:var(--amber);">${data.claimed_at_formatted}</div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-primary" onclick="closeArchiveModal()" style="background:var(--green);border-color:var(--green);color:#000;">Close Record</button>
+          </div>
+        </div>
+      `;
+      modal.classList.add('active');
+    });
+}
+
+function closeArchiveModal() {
+  document.getElementById('archiveModal').classList.remove('active');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeArchiveModal(); });
+</script>
+{% endblock %}

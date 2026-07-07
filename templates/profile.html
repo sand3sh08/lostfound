@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Profile — Lost & Found Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="profile-page">
+
+  <div class="profile-header">
+    <div class="avatar-ring">{{ session.username[0] | upper }}</div>
+    <div class="ph-info">
+      <h1>{{ session.username | upper | truncate(16, true, '') }}<span>.</span></h1>
+      <div class="ph-email">{{ user.email }}</div>
+      <span class="ph-role">Citizen · User</span>
+    </div>
+  </div>
+
+  <div class="profile-stats">
+    <div class="ps-card">
+      <span class="ps-num" data-counter>{{ stats.total or 0 }}</span>
+      <span class="ps-label">Total</span>
+    </div>
+    <div class="ps-card">
+      <span class="ps-num" style="color:var(--red);" data-counter>{{ stats.lost or 0 }}</span>
+      <span class="ps-label">Lost</span>
+    </div>
+    <div class="ps-card">
+      <span class="ps-num" style="color:var(--green);" data-counter>{{ stats.found or 0 }}</span>
+      <span class="ps-label">Found</span>
+    </div>
+    <div class="ps-card">
+      <span class="ps-num" style="color:var(--teal);" data-counter>{{ stats.resolved or 0 }}</span>
+      <span class="ps-label">Resolved</span>
+    </div>
+  </div>
+
+  <div class="section-label">Account Information</div>
+
+  <div class="profile-grid">
+    <div class="profile-card">
+      <div class="pc-header">Account Details</div>
+      <div class="pc-body">
+        <div class="info-row">
+          <span class="info-key">Full Name</span>
+          <span class="info-val">{{ user.username }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Email Address</span>
+          <span class="info-val" style="font-family:var(--font-mono);font-size:14px;">{{ user.email }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Contact Number</span>
+          <span class="info-val">{{ user.contact or 'Not set' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Permanent Address</span>
+          <span class="info-val" style="line-height:1.6;">{{ user.address or 'Not set' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+{% endblock %}

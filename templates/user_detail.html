@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}User Details — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="user-detail-page">
+
+  <a href="{{ url_for('manage_users') }}" class="back-link">← Back to Users</a>
+
+  <div class="profile-header">
+    <div class="avatar-ring">{{ user.username[0] | upper }}</div>
+    <div class="ph-info">
+      <h1>{{ user.username | upper }}</h1>
+      <div class="ph-email">{{ user.email }}</div>
+      <span class="ph-role">Citizen · User</span>
+      <div style="margin-top:12px;font-family:var(--font-mono);font-size:13px;color:var(--text3);">Joined {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</div>
+    </div>
+  </div>
+
+  <div class="profile-stats">
+    <div class="ps-card"><span class="ps-num" data-counter>{{ stats.total or 0 }}</span><span class="ps-label">Total Reports</span></div>
+    <div class="ps-card"><span class="ps-num" style="color:var(--red);" data-counter>{{ stats.lost or 0 }}</span><span class="ps-label">Lost Reports</span></div>
+    <div class="ps-card"><span class="ps-num" style="color:var(--green);" data-counter>{{ stats.found or 0 }}</span><span class="ps-label">Found Reports</span></div>
+    <div class="ps-card"><span class="ps-num" style="color:var(--teal);" data-counter>{{ stats.resolved or 0 }}</span><span class="ps-label">Resolved Cases</span></div>
+  </div>
+
+  <div class="profile-grid">
+    <div class="profile-card">
+      <div class="pc-header">Account Information</div>
+      <div class="pc-body">
+        <div class="info-row"><span class="info-key">Username</span><span class="info-val">{{ user.username }}</span></div>
+        <div class="info-row"><span class="info-key">Email</span><span class="info-val">{{ user.email }}</span></div>
+        <div class="info-row"><span class="info-key">Contact</span><span class="info-val">{{ user.contact or 'Not provided' }}</span></div>
+        <div class="info-row"><span class="info-key">Address</span><span class="info-val">{{ user.address or 'Not provided' }}</span></div>
+      </div>
+    </div>
+
+    <div class="profile-card">
+      <div class="pc-header">Latest Activity</div>
+      <div class="pc-body">
+        <div class="info-row"><span class="info-key">Last Report</span><span class="info-val">{{ last_report.item_name if last_report else 'No reports filed yet' }}</span></div>
+        <div class="info-row"><span class="info-key">Last Report Date</span><span class="info-val">{{ last_report.created_at.strftime('%d %b %Y') if last_report else '—' }}</span></div>
+        <div class="info-row"><span class="info-key">Status</span><span class="info-val">{{ last_report.status.replace('_',' ') if last_report else '—' }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label" style="margin-top:32px;">Recent Reports</div>
+  <div class="recent-list">
+    {% if recent_reports %}
+    {% for r in recent_reports %}
+    <div class="recent-item">
+      <div class="recent-meta">
+        <strong>{{ r.item_name }}</strong>
+        <span style="color:var(--text3);font-family:var(--font-mono);font-size:12px;">{{ r.report_type }} · {{ r.created_at.strftime('%d %b %Y') }}</span>
+      </div>
+      <span class="badge badge-{{ r.status | lower | replace('_','-') }}">{{ r.status.replace('_',' ') }}</span>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="recent-item"><div class="recent-meta">No recent reports found.</div></div>
+    {% endif %}
+  </div>
+
+</div>
+</div>
+{% endblock %}

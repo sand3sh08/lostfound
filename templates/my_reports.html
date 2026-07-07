@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Reports — Lost & Found Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="reports-page">
+
+  <div class="page-head">
+    <div>
+      {% if session.role == 'user' %}<h1>MY <span>REPORTS</span></h1>
+      {% elif session.role == 'admin' %}<h1>ALL <span>REPORTS</span></h1>
+      {% else %}<h1>STATION <span>CASES</span></h1>{% endif %}
+    </div>
+    {% if session.role == 'user' %}
+    <a href="{{ url_for('report_item') }}" class="btn btn-primary">+ New Report</a>
+    {% endif %}
+  </div>
+
+  <form class="toolbar" method="GET">
+    {% if rtype %}<input type="hidden" name="type" value="{{ rtype }}">{% endif %}
+    {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+    <div class="search-box">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search name, location, station...">
+      <select name="category">
+        <option value="">All Categories</option>
+        <option value="Jewellery"    {% if category_filter=='Jewellery' %}selected{% endif %}>Jewellery</option>
+        <option value="Mobile Phone" {% if category_filter=='Mobile Phone' %}selected{% endif %}>Mobile Phone</option>
+        <option value="Laptop"       {% if category_filter=='Laptop' %}selected{% endif %}>Laptop</option>
+        <option value="Wallet"       {% if category_filter=='Wallet' %}selected{% endif %}>Wallet</option>
+        <option value="Documents"    {% if category_filter=='Documents' %}selected{% endif %}>Documents</option>
+        <option value="Vehicle"      {% if category_filter=='Vehicle' %}selected{% endif %}>Vehicle</option>
+        <option value="Electronics"  {% if category_filter=='Electronics' %}selected{% endif %}>Electronics</option>
+        <option value="Cash"         {% if category_filter=='Cash' %}selected{% endif %}>Cash</option>
+        <option value="Other"        {% if category_filter=='Other' %}selected{% endif %}>Other</option>
+      </select>
+      <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+    
+    {% set q_param = '&q=' ~ search|urlencode if search else '' %}
+    {% set cat_param = '&category=' ~ category_filter|urlencode if category_filter else '' %}
+    {% set type_param = '&type=' ~ rtype|urlencode if rtype else '' %}
+    {% set status_param = '&status=' ~ status_filter|urlencode if status_filter else '' %}
+
+    <a href="?type=Lost{{ q_param }}{{ cat_param }}{{ status_param }}"  class="filter-pill {% if rtype=='Lost' %}on{% endif %}">❗ Lost</a>
+    <a href="?type=Found{{ q_param }}{{ cat_param }}{{ status_param }}" class="filter-pill {% if rtype=='Found' %}on{% endif %}">✅ Found</a>
+
+    {% if session.role == 'admin' %}
+    <a href="?status=Pending{{ q_param }}{{ cat_param }}{{ type_param }}"      class="filter-pill {% if status_filter=='Pending' %}on{% endif %}">⏳ Pending</a>
+    <a href="?status=Approved{{ q_param }}{{ cat_param }}{{ type_param }}"     class="filter-pill {% if status_filter=='Approved' %}on{% endif %}">🚔 Approved</a>
+    <a href="?status=Item_Found{{ q_param }}{{ cat_param }}{{ type_param }}"   class="filter-pill {% if status_filter=='Item_Found' %}on{% endif %}">🔍 Item Found</a>
+    <a href="?status=Claimed{{ q_param }}{{ cat_param }}{{ type_param }}"      class="filter-pill {% if status_filter=='Claimed' %}on{% endif %}">🤝 Claimed</a>
+    {% endif %}
+
+    {% if search or rtype or status_filter or category_filter %}
+    <a href="{{ url_for('my_reports') }}" class="filter-pill">✕ Clear</a>
+    {% endif %}
+  </form>
+
+  {% if reports %}
+  <div class="result-info">Showing <strong>{{ reports|length }}</strong> report(s)</div>
+  {% endif %}
+
+  <div class="reports-grid">
+    {% if reports %}
+    {% set cat_emoji = {'Jewellery':'💍','Mobile Phone':'📱','Laptop':'💻','Wallet':'👜','Documents':'📄','Vehicle':'🚗','Electronics':'🔌','Cash':'💵'} %}
+    {% for r in reports %}
+    <div class="report-card">
+      <div class="rc-stripe {{ r.report_type | lower }}"></div>
+      {% if r.file_path %}
+      <img src="{{ url_for('static', filename=r.file_path) }}" class="rc-image" alt="{{ r.item_name }}" onclick="openViewer(this.src)" style="cursor:zoom-in;">
+      {% else %}
+      <div class="rc-placeholder">{{ cat_emoji.get(r.item_category, '📦') }}</div>
+      {% endif %}
+      <div class="rc-body">
+        <div class="rc-top">
+          <div class="rc-title">{{ r.item_name }}</div>
+          <div class="rc-badges">
+            <span class="badge badge-{{ r.report_type | lower }}">{{ r.report_type }}</span>
+            <span class="badge badge-{{ r.status | lower | replace('_','-') }}">{{ r.status.replace('_',' ') }}</span>
+          </div>
+        </div>
+        <div class="rc-meta">
+          <div class="rc-meta-item"><span class="rc-meta-key">Category</span><span class="rc-meta-val">{{ r.item_category }}</span></div>
+          <div class="rc-meta-item"><span class="rc-meta-key">Date</span><span class="rc-meta-val">{{ r.item_date }}</span></div>
+          <div class="rc-meta-item"><span class="rc-meta-key">Location</span><span class="rc-meta-val">{{ r.item_location }}</span></div>
+          <div class="rc-meta-item"><span class="rc-meta-key">Station</span><span class="rc-meta-val">{{ r.police_station }}</span></div>
+          {% if session.role != 'user' %}
+          <div class="rc-meta-item"><span class="rc-meta-key">Reporter</span><span class="rc-meta-val">{{ r.reporter_name or '—' }}</span></div>
+          <div class="rc-meta-item"><span class="rc-meta-key">Contact</span><span class="rc-meta-val">{{ r.reporter_contact or '—' }}</span></div>
+          {% endif %}
+        </div>
+
+        {% if r.ai_validation_note %}
+        <div class="validation-box">🤖 {{ r.ai_validation_note }}</div>
+        {% endif %}
+        {% if r.admin_note %}
+        <div class="note-box"><strong>Admin Note:</strong> {{ r.admin_note }}</div>
+        {% endif %}
+        {% if r.police_note %}
+        <div class="police-note-box"><strong>Police Update:</strong> {{ r.police_note }}</div>
+        {% endif %}
+
+        <div class="rc-footer">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="{{ url_for('view_report', item_id=r.id) }}" class="btn btn-ghost btn-sm">Full View →</a>
+            {% if session.role == 'user' and r.status not in ['Approved','Investigating','Item_Found','Claimed','Closed'] %}
+            <a href="{{ url_for('edit_report', item_id=r.id) }}" class="btn btn-outline btn-sm">✏ Edit</a>
+            {% endif %}
+            <a href="{{ url_for('delete_report', item_id=r.id) }}" class="btn btn-ghost btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this report? This action cannot be undone.')" style="color:var(--red);">🗑 Delete</a>
+          </div>
+
+          {% if session.role == 'admin' and r.status == 'Pending' %}
+          <form method="POST" action="{{ url_for('update_status', item_id=r.id) }}">
+            <div class="status-form">
+              <select name="status">
+                <option value="Approved">✅ Approve</option>
+                <option value="Rejected">❌ Reject</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </div>
+            <textarea name="admin_note" class="note-input" placeholder="Optional note to user..." rows="2"></textarea>
+          </form>
+          {% endif %}
+
+          {% if session.role == 'police' and r.status in ['Approved','Investigating'] %}
+          <form method="POST" action="{{ url_for('update_status', item_id=r.id) }}">
+            <div class="status-form">
+              <select name="status">
+                <option value="Investigating" {% if r.status=='Investigating' %}selected{% endif %}>🔍 Investigating</option>
+                {% if r.report_type == 'Found' %}
+                <option value="Owner_Found">✅ Owner Found</option>
+                {% else %}
+                <option value="Item_Found">✅ Item Found</option>
+                {% endif %}
+                <option value="Not_Found">❌ Not Found</option>
+                <option value="Closed">🔒 Closed</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </div>
+            <textarea name="police_note" class="note-input" placeholder="Optional update for citizen..." rows="2"></textarea>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon">📁</span>
+      <h3>NO REPORTS FOUND</h3>
+      <p>{% if search or status_filter or rtype %}No results match your filters.{% else %}No reports have been submitted yet.{% endif %}</p>
+      {% if session.role == 'user' %}
+      <a href="{{ url_for('report_item') }}" class="btn btn-primary btn-lg">📋 Submit Your First Report</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="detail-modal" id="detailModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2>Report Details</h2>
+      <button class="modal-close" onclick="closeDetailModal()">×</button>
+    </div>
+    <div class="modal-body" id="modalContent">Loading...</div>
+  </div>
+</div>
+
+<script>
+function openDetailModal(reportId) {
+  const modal = document.getElementById('detailModal');
+  const content = document.getElementById('modalContent');
+  content.innerHTML = 'Loading...';
+  modal.classList.add('active');
+
+  fetch(`/api/report_detail/${reportId}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { content.innerHTML = `<p style="color:var(--red)">${data.error}</p>`; return; }
+
+      let html = `
+        <div class="detail-section">
+          <div class="detail-row"><div class="detail-label">Item Name</div><div class="detail-value">${data.item_name}</div></div>
+          <div class="detail-row"><div class="detail-label">Type</div><div class="detail-value">
+            <span class="badge-detail">${data.report_type}</span>
+            <span class="badge-detail status-${data.status.toLowerCase().replace('_','-')}">${data.status.replace('_',' ')}</span>
+          </div></div>
+          <div class="detail-row"><div class="detail-label">Category</div><div class="detail-value">${data.category}</div></div>
+          <div class="detail-row"><div class="detail-label">Date</div><div class="detail-value">${data.date}</div></div>
+          <div class="detail-row"><div class="detail-label">Location</div><div class="detail-value">${data.location}</div></div>
+          <div class="detail-row"><div class="detail-label">Police Station</div><div class="detail-value">${data.station}</div></div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-row"><div class="detail-label">Description</div><div class="detail-value">${data.description}</div></div>
+      `;
+
+      if (data.file_path) {
+        html += `<img src="{{ url_for('static', filename='') }}${data.file_path}" alt="Report photo" class="detail-image">`;
+      }
+
+      if (data.role !== 'user') {
+        html += `
+          </div><div class="detail-section">
+          <div class="detail-row"><div class="detail-label">Reporter Name</div><div class="detail-value">${data.reporter_name || 'N/A'}</div></div>
+          <div class="detail-row"><div class="detail-label">Email</div><div class="detail-value">${data.reporter_email || 'N/A'}</div></div>
+          <div class="detail-row"><div class="detail-label">Contact</div><div class="detail-value">${data.reporter_contact || 'N/A'}</div></div>
+        `;
+      } else {
+        html += `</div>`;
+      }
+
+      if (data.admin_note) {
+        html += `<div class="detail-section"><div class="detail-row"><div class="detail-label">Admin Note</div><div class="detail-value highlight">${data.admin_note}</div></div></div>`;
+      }
+
+      if (data.status === 'Claimed') {
+        html += `
+          <div class="detail-section" style="background:rgba(52,201,138,0.05);border:1px solid rgba(52,201,138,0.2);border-left:4px solid var(--green);padding:16px;border-radius:8px;margin-top:15px;">
+            <h4 style="color:var(--green);margin-bottom:12px;font-family:var(--font-display);letter-spacing:1px;">COLLECTION DETAILS</h4>
+            <div class="detail-row"><div class="detail-label">Claimed By</div><div class="detail-value" style="font-weight:bold;color:var(--green);">${data.claimant_name}</div></div>
+            <div class="detail-row"><div class="detail-label">Contact</div><div class="detail-value">${data.claimant_contact}</div></div>
+            ${data.claimant_photo ? `<div class="detail-row"><div class="detail-label">Photo</div><div class="detail-value"><img src="/static/${data.claimant_photo}" style="width:100%;max-width:250px;border-radius:8px;border:1px solid var(--border);"></div></div>` : ''}
+            <div class="detail-row"><div class="detail-label">Date</div><div class="detail-value">${data.claimed_at || 'N/A'}</div></div>
+          </div>
+        `;
+      }
+
+      content.innerHTML = html;
+    })
+    .catch(() => { content.innerHTML = '<p style="color:var(--red)">Error loading details.</p>'; });
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('active');
+}
+
+document.getElementById('detailModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDetailModal();
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDetailModal();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Manage Users — Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="users-page">
+
+  <div class="page-head">
+    <h1>MANAGE <span>USERS</span></h1>
+    <div style="font-family:var(--font-mono);font-size:12px;color:var(--text3);">Total: <span style="color:var(--amber);font-weight:700;">{{ users|length }}</span></div>
+  </div>
+
+  <form class="toolbar" method="GET">
+    <div class="search-box">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search by name or email...">
+      <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+    {% if search %}<a href="{{ url_for('manage_users') }}" class="btn btn-ghost">✕ Clear</a>{% endif %}
+  </form>
+
+  {% if users %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th><th>User</th><th>Contact</th><th>Reports</th><th>Joined</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="color:var(--text3);font-family:var(--font-mono);font-size:12px;">{{ loop.index }}</td>
+          <td>
+            <a href="{{ url_for('view_user', uid=u.id) }}" style="text-decoration:none;color:inherit;display:block;">
+              <div class="user-cell">
+                <div class="user-avatar">{{ u.username[0]|upper }}</div>
+                <div>
+                  <div class="user-name">{{ u.username }}</div>
+                  <div class="user-email">{{ u.email }}</div>
+                </div>
+              </div>
+            </a>
+          </td>
+          <td style="font-family:var(--font-mono);font-size:12px;color:var(--text2);">{{ u.contact or '—' }}</td>
+          <td><span class="report-chip">{{ u.report_count }} reports</span></td>
+          <td style="font-family:var(--font-mono);font-size:12px;color:var(--text3);">
+            {{ u.created_at.strftime('%d %b %Y') if u.created_at else '—' }}
+          </td>
+          <td>
+            <a href="{{ url_for('delete_user', uid=u.id) }}" class="btn btn-danger btn-sm"
+               data-confirm="Remove '{{ u.username }}' and all their data? Cannot be undone.">🗑 Remove</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">👥</span>
+    <h3>NO USERS FOUND</h3>
+    <p style="color:var(--text3);font-size:14px;">{% if search %}No match for "{{ search }}"{% else %}No registered users yet{% endif %}</p>
+  </div>
+  {% endif %}
+
+</div>
+</div>
+{% endblock %}
